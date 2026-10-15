@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { quoteResultSchema, quoteViaService } from "../src/client.ts";
@@ -108,12 +109,13 @@ test("during shutdown, a quote in flight is answered with connection: close, so 
   assert.ok((await closed) - answeredAt < 500, `closed ${(await closed) - answeredAt} ms after the answer`);
 });
 
-const main = join(import.meta.dirname, "../src/server/main.ts");
+/** The package's bin, started from a directory without tsx: it resolves tsx from the package itself. */
+const bin = join(import.meta.dirname, "../bin/aggregator-service.mjs");
 /** The binary with only the keyless aggregators, whatever this shell's environment has. */
 const binaryEnv = (over: Record<string, string> = {}) => ({ ...process.env, PORT: "0", ZERO_X_API_KEY: "", ONEINCH_API_KEY: "", ETH_RPC_URL: "", BASE_RPC_URL: "", ETH_RPC_URLS: "", BASE_RPC_URLS: "", ...over });
 
 test("the binary refuses an out-of-range setting at start-up", async () => {
-  const proc = spawn(process.execPath, ["--import", "tsx", main], { env: binaryEnv({ QUOTE_TIMEOUT_MS: "0" }), stdio: ["ignore", "ignore", "pipe"] });
+  const proc = spawn(process.execPath, [bin], { cwd: tmpdir(), env: binaryEnv({ QUOTE_TIMEOUT_MS: "0" }), stdio: ["ignore", "ignore", "pipe"] });
   let stderr = "";
   proc.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
   const code = await new Promise<number | null>((resolve) => proc.once("exit", resolve));
@@ -122,7 +124,7 @@ test("the binary refuses an out-of-range setting at start-up", async () => {
 });
 
 test("the binary listens on 127.0.0.1, reports the keyless aggregators, and exits cleanly on SIGTERM", async (t) => {
-  const proc = spawn(process.execPath, ["--import", "tsx", main], { env: binaryEnv(), stdio: ["ignore", "pipe", "inherit"] });
+  const proc = spawn(process.execPath, [bin], { cwd: tmpdir(), env: binaryEnv(), stdio: ["ignore", "pipe", "inherit"] });
   // A failed assertion must not leave the service running (and the test file hanging).
   t.after(() => {
     if (proc.exitCode === null && proc.signalCode === null) proc.kill("SIGKILL");

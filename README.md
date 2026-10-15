@@ -20,9 +20,10 @@ npm run test:fork      # each aggregator's calldata executed on anvil forks of B
 npm run typecheck
 ```
 
-Requires Node ≥ 22.9. The bin (`src/server/main.ts`) runs with `node --import tsx`, so run it from a project that has
-tsx installed. A host program can instead bundle the service: `serve(env)` (exported) starts it as `main.ts` does,
-and `createHttpServer(quoter, log)` is the bare HTTP API. Environment:
+Requires Node ≥ 22.9. The bin (`bin/aggregator-service.mjs`) runs `src/server/main.ts` under tsx, a dependency it
+resolves from the package itself, so it starts from any directory. A host program can instead bundle the service:
+`serve(env)` (exported) starts it as `main.ts` does, and `createHttpServer(quoter, log)` is the bare HTTP API.
+Environment:
 
 | Variable | Default | |
 |---|---|---|
@@ -258,6 +259,6 @@ Settler addresses (5 min). The listener is bound to 127.0.0.1.
 | `src/adapters/` | KyberSwap, ParaSwap, 0x (with its Settler registry), 1inch; `index.ts` picks them from the environment and exports the router table. |
 | `src/request.ts`, `src/schema.ts` | Request validation; response-field schemas. |
 | `src/net/` | Proxy, rate-limited JSON requests, token bucket, TTL cache. |
-| `src/server/` | HTTP API (`http.ts`), `serve()` (`serve.ts`) and the binary (`main.ts`). |
+| `src/server/`, `bin/` | HTTP API (`http.ts`), `serve()` (`serve.ts`), the service's entry point (`main.ts`) and the package's bin that runs it under tsx. |
 | `src/client.ts` | `quoteViaService` and the response schema. |
 | `test/` | Unit tests, `live/`, `fork/` (with the SwapCaller fixture), `fixtures/`, `helpers/`. |
