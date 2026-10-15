@@ -20,8 +20,8 @@ const intEnv = (env: NodeJS.ProcessEnv, name: string, min: number, max: number) 
  * `bin`) does, for a host program that bundles the service into its own executable. Listens on 127.0.0.1 only (it
  * holds API keys and is meant for bots on this machine). Env: PORT (default 8787), QUOTE_QUORUM and
  * QUOTE_TIMEOUT_MS (createQuoter's defaults when unset), ZERO_X_API_KEY with ETH_RPC_URLS / BASE_RPC_URLS (or the
- * singular ETH_RPC_URL / BASE_RPC_URL), ONEINCH_API_KEY, and HTTPS_PROXY / NO_PROXY for egress. Throws on an
- * out-of-range setting.
+ * singular ETH_RPC_URL / BASE_RPC_URL) and ONEINCH_API_KEY. The proxy for egress (HTTPS_PROXY / NO_PROXY) is always
+ * read from process.env, as undici's EnvHttpProxyAgent does. Throws on an out-of-range setting.
  */
 export function serve(env: NodeJS.ProcessEnv = process.env, log: Logger = createLogger()): Server {
   const quorum = intEnv(env, "QUOTE_QUORUM", 1, AGGREGATORS.length);
