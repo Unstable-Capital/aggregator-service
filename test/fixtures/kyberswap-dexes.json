@@ -1,0 +1,81 @@
+{
+ "code": 0,
+ "message": "Succeeded",
+ "data": {
+  "dexes": [
+   {
+    "id": 370,
+    "dexId": "9mm-pro-v2",
+    "isEnabled": true,
+    "name": "9mm Pro V2",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 311,
+    "dexId": "bebop",
+    "isEnabled": true,
+    "name": "Bebop",
+    "logoURL": "",
+    "tags": [
+     {
+      "id": 1,
+      "name": "RFQ sources",
+      "logoURL": ""
+     }
+    ]
+   },
+   {
+    "id": 11,
+    "dexId": "curve",
+    "isEnabled": true,
+    "name": "Curve",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 643,
+    "dexId": "fermi",
+    "isEnabled": true,
+    "name": "Fermi Prop",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 449,
+    "dexId": "generic-arm",
+    "isEnabled": true,
+    "name": "Generic ARM",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 75,
+    "dexId": "lido",
+    "isEnabled": true,
+    "name": "Lido wstETH",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 900,
+    "dexId": "titan-prop",
+    "isEnabled": true,
+    "name": "titan-prop",
+    "logoURL": "",
+    "tags": null
+   },
+   {
+    "id": 901,
+    "dexId": "pmm-20",
+    "isEnabled": true,
+    "name": "pmm-20",
+    "logoURL": "",
+    "tags": null
+   }
+  ],
+  "pagination": {
+   "totalItems": 8
+  }
+ }
+}

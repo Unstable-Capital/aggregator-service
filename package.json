@@ -1,0 +1,30 @@
+{
+  "name": "aggregator-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keyless DEX-aggregator quote service: ranked routes with router calldata, never signs.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "tsx src/server/main.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:live": "node --import tsx --test test/live/*.test.ts",
+    "test:fork": "node --import tsx --test --test-concurrency=1 test/fork/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "undici": "7.30.0",
+    "viem": "2.56.9",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

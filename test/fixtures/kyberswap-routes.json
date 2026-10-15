@@ -1,0 +1,72 @@
+{
+ "code": 0,
+ "message": "successfully",
+ "data": {
+  "routeSummary": {
+   "tokenIn": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+   "amountIn": "5000000000",
+   "amountInUsd": "4999.804652362226",
+   "tokenOut": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+   "amountOut": "1691303777050194533",
+   "amountOutUsd": "4996.521510626928",
+   "gas": "494863",
+   "gasPrice": "66606380",
+   "gasUsd": "0.07813498858139938",
+   "l1FeeUsd": "0",
+   "extraFee": {
+    "feeAmount": "",
+    "chargeFeeBy": "",
+    "isInBps": false,
+    "feeReceiver": ""
+   },
+   "route": [
+    [
+     {
+      "pool": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+      "tokenIn": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "tokenOut": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "swapAmount": "5000000000",
+      "amountOut": "2107899833304477959",
+      "exchange": "uniswapv3",
+      "poolType": "uniswapv3",
+      "poolExtra": {
+       "note": "trimmed"
+      },
+      "extra": {
+       "note": "trimmed"
+      }
+     },
+     {
+      "pool": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+      "tokenIn": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "tokenOut": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+      "swapAmount": "2107899833304477959",
+      "amountOut": "2107899833304477958",
+      "exchange": "lido-steth",
+      "poolType": "lido-steth",
+      "poolExtra": {
+       "note": "trimmed"
+      }
+     },
+     {
+      "pool": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+      "tokenIn": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+      "tokenOut": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+      "swapAmount": "2107899833304477958",
+      "amountOut": "1691303777050194533",
+      "exchange": "lido",
+      "poolType": "lido",
+      "poolExtra": {
+       "note": "trimmed"
+      }
+     }
+    ]
+   ],
+   "routerAddress": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+   "routeID": "ee7b059evklHxJrc",
+   "checksum": "9174238830979061404",
+   "timestamp": 1792054817
+  },
+  "routerAddress": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5"
+ }
+}
