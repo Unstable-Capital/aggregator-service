@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -62,6 +63,22 @@ test("bad requests: invalid fields 400, non-JSON 400, unknown path 404, wrong me
   await assert.rejects(quoteViaService(base, request({ slippageBps: 2_000 })), /HTTP 400 invalid quote request/);
 });
 
+test("quoteViaService reports a non-service answer by its status, not as a JSON SyntaxError", async (t) => {
+  // What a proxy in the way answers: an HTML error page, or a 200 that is not the service's JSON.
+  let answer = { status: 502, body: "<html><head><title>502 Bad Gateway</title></head>\n<body>Bad Gateway</body></html>" };
+  const proxy = createServer((_req, res) => res.writeHead(answer.status, { "content-type": "text/html" }).end(answer.body));
+  await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  t.after(() => proxy.close());
+  const url = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+  await assert.rejects(quoteViaService(url, request()), (err: Error) => {
+    assert.match(err.message, /^aggregator-service: HTTP 502 <html><head><title>502 Bad Gateway/);
+    assert.ok(!(err instanceof SyntaxError));
+    return true;
+  });
+  answer = { status: 200, body: "<html>captive portal</html>" };
+  await assert.rejects(quoteViaService(url, request()), /HTTP 200 with a body that is not JSON: <html>captive portal<\/html>/);
+});
+
 test("GET /health: per-aggregator status after use", async () => {
   await post(request());
   const res = await fetch(`${base}/health`);
@@ -93,7 +110,7 @@ test("during shutdown, a quote in flight is answered with connection: close, so 
 
 const main = join(import.meta.dirname, "../src/server/main.ts");
 /** The binary with only the keyless aggregators, whatever this shell's environment has. */
-const binaryEnv = (over: Record<string, string> = {}) => ({ ...process.env, PORT: "0", ZERO_X_API_KEY: "", ONEINCH_API_KEY: "", ETH_RPC_URL: "", BASE_RPC_URL: "", ...over });
+const binaryEnv = (over: Record<string, string> = {}) => ({ ...process.env, PORT: "0", ZERO_X_API_KEY: "", ONEINCH_API_KEY: "", ETH_RPC_URL: "", BASE_RPC_URL: "", ETH_RPC_URLS: "", BASE_RPC_URLS: "", ...over });
 
 test("the binary refuses an out-of-range setting at start-up", async () => {
   const proc = spawn(process.execPath, ["--import", "tsx", main], { env: binaryEnv({ QUOTE_TIMEOUT_MS: "0" }), stdio: ["ignore", "ignore", "pipe"] });

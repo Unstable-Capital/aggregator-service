@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createQuoter } from "../src/quote.ts";
+import type { QuoteRequest } from "../src/types.ts";
 import { fakeAdapter, goodQuote, OTHER, request, untilAborted, WETH } from "./helpers/fake.ts";
 
 test("quotes are checked, ranked net of gas, and failures reported per aggregator", async () => {
@@ -161,5 +162,8 @@ test("invalid requests are refused before any aggregator is asked", async () => 
   await assert.rejects(quoter.quote(request({ tokenOut: request().tokenIn })), /tokenOut: tokenIn and tokenOut must differ/);
   await assert.rejects(quoter.quote(request({ amountIn: 0n })), /amountIn: must be positive/);
   await assert.rejects(quoter.quote(request({ sender: "0x123" })), /sender: invalid address/);
+  // Decimals are required: ParaSwap cannot price tokens outside its list without them.
+  const { tokenOutDecimals: _, ...noDecimals } = request();
+  await assert.rejects(quoter.quote(noDecimals as QuoteRequest), /tokenOutDecimals: Invalid input/);
   assert.equal(kyber.calls, 0);
 });

@@ -23,6 +23,8 @@ export const request = (over: Partial<QuoteRequest> = {}): QuoteRequest => ({
   sender: SENDER,
   recipient: SENDER,
   slippageBps: 50,
+  tokenInDecimals: 6,
+  tokenOutDecimals: 18,
   ...over,
 });
 

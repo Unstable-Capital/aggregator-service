@@ -3,6 +3,7 @@ import {
   ContractFunctionRevertedError,
   createPublicClient,
   decodeFunctionData,
+  fallback,
   http,
   isAddressEqual,
   parseAbi,
@@ -27,7 +28,7 @@ const API = "https://api.0x.org/swap/allowance-holder/quote";
  * `execute`, whose slippage struct is the minimum and recipient Settler enforces. The Permit2 flow is not used: its
  * spender (Permit2) differs from the call target.
  */
-const ALLOWANCE_HOLDER: Address = "0x0000000000001fF3684f28c67538d4D072C22734";
+export const ALLOWANCE_HOLDER: Address = "0x0000000000001fF3684f28c67538d4D072C22734";
 /** 0x's Settler registry, the same on every chain; feature 2 is the taker-submitted Settler that AllowanceHolder calls. */
 const REGISTRY: Address = "0x00000000000004533Fe15556B1E086BB1A72cEae";
 const TAKER_SUBMITTED = 2n;
@@ -70,11 +71,16 @@ export interface SettlerRegistry {
  * The genuine taker-submitted Settler per chain, read from 0x's registry through a read-only RPC (0x: never
  * hardcode a Settler address). `ownerOf(2)` is the current one; a revert means Settler is paused, and then nothing
  * is accepted. `prev(2)` is the one before, which the API keeps using for a while after a redeploy ("dwell time").
- * Cached 5 min. RPC errors are reported without the URL, which may carry an API key.
+ * Cached 5 min. Several URLs for a chain are tried in order. RPC errors are reported without the URL, which may carry
+ * an API key.
  */
-export function settlerRegistry(rpcUrls: Record<number, string>, fetchFn?: typeof fetch): SettlerRegistry {
+export function settlerRegistry(rpcUrls: Record<number, string | string[]>, fetchFn?: typeof fetch): SettlerRegistry {
+  const transport = (url: string) => http(url, { timeout: 5_000, retryCount: 1, ...(fetchFn && { fetchFn }) });
   const clients = new Map(
-    Object.entries(rpcUrls).map(([chainId, url]) => [Number(chainId), createPublicClient({ transport: http(url, { timeout: 5_000, retryCount: 1, ...(fetchFn && { fetchFn }) }) })]),
+    Object.entries(rpcUrls)
+      .map(([chainId, urls]) => [Number(chainId), typeof urls === "string" ? [urls] : urls] as const)
+      .filter(([, list]) => list.length > 0)
+      .map(([chainId, list]) => [chainId, createPublicClient({ transport: list.length === 1 ? transport(list[0]!) : fallback(list.map(transport)) })]),
   );
   const cache = new TtlCache<Address[]>(SETTLER_TTL_MS);
   return {

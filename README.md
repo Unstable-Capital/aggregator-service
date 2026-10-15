@@ -13,14 +13,16 @@ Chains: **Base** (8453; the first market, Morpho cbBTC/USDC) and **Ethereum** (1
 
 ```bash
 npm install
-npm start              # HTTP service on 127.0.0.1:8787
+npm start              # HTTP service on 127.0.0.1:8787 (also the package's `aggregator-service` bin)
 npm test               # unit tests, offline (~2 s)
 npm run test:live      # real quotes from each aggregator on Base and Ethereum (read-only; ~20 s)
 npm run test:fork      # each aggregator's calldata executed on anvil forks of Base, then Ethereum (needs Foundry)
 npm run typecheck
 ```
 
-Requires Node ≥ 22.9. Environment:
+Requires Node ≥ 22.9. The bin (`src/server/main.ts`) runs with `node --import tsx`, so run it from a project that has
+tsx installed. A host program can instead bundle the service: `serve(env)` (exported) starts it as `main.ts` does,
+and `createHttpServer(quoter, log)` is the bare HTTP API. Environment:
 
 | Variable | Default | |
 |---|---|---|
@@ -29,7 +31,7 @@ Requires Node ≥ 22.9. Environment:
 | `QUOTE_TIMEOUT_MS` | `8000` | Per-aggregator limit for quote + build (500–120000). |
 | `ONEINCH_API_KEY` | – | Enables 1inch. |
 | `ZERO_X_API_KEY` | – | Enables 0x, on the chains with an RPC below. |
-| `ETH_RPC_URL`, `BASE_RPC_URL` | – | Read-only RPC used to look up 0x's genuine Settler. Without one, 0x stays off on that chain. Never logged. |
+| `ETH_RPC_URLS`, `BASE_RPC_URLS` | – | Read-only RPCs used to look up 0x's genuine Settler, comma-separated, tried in order (the strategy's names, so both can share one environment file). The singular `ETH_RPC_URL` / `BASE_RPC_URL` are read when the plural is unset. Without one, 0x stays off on that chain. Never logged. |
 | `HTTPS_PROXY`, `NO_PROXY` | – | Outbound requests go through the proxy (this host has no direct egress to KyberSwap). `NO_PROXY` must include `127.0.0.1`, or calls to a local RPC and to this service go through the proxy too. |
 | `BASE_FORK_URL` | `https://base-rpc.publicnode.com` | Fork tests only. Use a private RPC: the public one errors under anvil's load. |
 | `ETH_FORK_URL` | `http://127.0.0.1:8545` | Fork tests only. |
@@ -58,10 +60,11 @@ JSON in and out; bigints are decimal strings.
 }
 ```
 
-- **Required fields:** `chainId`, `tokenIn`, `tokenOut`, `amountIn`, `sender`, `recipient` and `slippageBps`.
+- **Required fields:** `chainId`, `tokenIn`, `tokenOut`, `amountIn`, `sender`, `recipient`, `slippageBps`,
+  `tokenInDecimals` and `tokenOutDecimals`.
 - **`slippageBps`:** at most 1000.
-- **Decimals:** optional, but pass them. ParaSwap refuses tokens outside its list without them, and that includes
-  USDC and cbBTC on Base.
+- **Decimals:** required. ParaSwap refuses tokens outside its list without them, and that includes USDC and cbBTC on
+  Base.
 - **Other optional fields:**
   - `aggregators`: ask only these, e.g. `["kyberswap"]`.
   - `excludedSources`: more sources to avoid, per aggregator, e.g. `{"kyberswap": ["curve"]}`. These are added to
@@ -119,6 +122,10 @@ With the proxy installed, `NO_PROXY` must include `127.0.0.1`. Otherwise the cal
 fails, and the fallback is taken every time without notice.
 
 - **Options:** `createQuoter({ adapters, quorum, timeoutMs, priceTtlMs })`.
+- **Router table:** `ROUTERS[chainId][aggregator]` is each aggregator's pinned router (call target = spender) on
+  Ethereum and Base, for a caller that allow-lists routers on-chain.
+- **Errors from `quoteViaService`:** the status comes first. A non-2xx answer throws `HTTP <status>` with the
+  service's `error`, or the start of the body when something else answered (a proxy's HTML error page).
 - **Default instance:** `quote(req)` uses one shared default quoter.
 - **Source form:** the package exports TypeScript sources (`src/index.ts`), as the strategy runs on tsx and bundles
   with esbuild.
@@ -248,9 +255,9 @@ Settler addresses (5 min). The listener is bound to 127.0.0.1.
 | `src/quote.ts` | `createQuoter`: race, checks, gas valuation, ranking, rate limiters, price cache, health. |
 | `src/check.ts` | The route checks and the off-chain-priced source pattern. |
 | `src/rank.ts`, `src/race.ts` | Ranking net of gas; race to a quorum with per-task timeouts. |
-| `src/adapters/` | KyberSwap, ParaSwap, 0x (with its Settler registry), 1inch; `index.ts` picks them from the environment. |
+| `src/adapters/` | KyberSwap, ParaSwap, 0x (with its Settler registry), 1inch; `index.ts` picks them from the environment and exports the router table. |
 | `src/request.ts`, `src/schema.ts` | Request validation; response-field schemas. |
 | `src/net/` | Proxy, rate-limited JSON requests, token bucket, TTL cache. |
-| `src/server/` | HTTP API (`http.ts`) and the binary (`main.ts`). |
+| `src/server/` | HTTP API (`http.ts`), `serve()` (`serve.ts`) and the binary (`main.ts`). |
 | `src/client.ts` | `quoteViaService` and the response schema. |
 | `test/` | Unit tests, `live/`, `fork/` (with the SwapCaller fixture), `fixtures/`, `helpers/`. |

@@ -81,14 +81,14 @@ export function createQuoter(opts: QuoterOptions = {}) {
    * tokenOut base units per 1 ETH: every aggregator that prices is asked for 1 WETH → tokenOut at once, each on its
    * own time limit, and the first answer wins (cached).
    */
-  function outPerEth(chainId: number, tokenOut: Address, tokenOutDecimals?: number): Promise<bigint> {
+  function outPerEth(chainId: number, tokenOut: Address, tokenOutDecimals: number): Promise<bigint> {
     const weth = WETH[chainId];
     if (!weth) return Promise.reject(new Error(`no wrapped native token known for chain ${chainId}`));
     if (isAddressEqual(weth, tokenOut)) return Promise.resolve(ONE_ETH);
     const key = `${chainId}:${tokenOut}`;
     return prices.get(key, async () => {
       const pricing = adapters.filter((a) => a.price && a.routers[chainId]);
-      const p: PriceRequest = { chainId, tokenIn: weth, tokenOut, amountIn: ONE_ETH, tokenInDecimals: 18, ...(tokenOutDecimals !== undefined && { tokenOutDecimals }) };
+      const p: PriceRequest = { chainId, tokenIn: weth, tokenOut, amountIn: ONE_ETH, tokenInDecimals: 18, tokenOutDecimals };
       const done = new AbortController();
       try {
         const value = await Promise.any(

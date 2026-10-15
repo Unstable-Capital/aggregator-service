@@ -16,9 +16,9 @@ export interface QuoteRequest {
   recipient: Address;
   /** Max slippage in basis points, e.g. 50 = 0.5%. */
   slippageBps: number;
-  /** Token decimals; ParaSwap needs them for tokens outside its list (e.g. USDC and cbBTC on Base). */
-  tokenInDecimals?: number;
-  tokenOutDecimals?: number;
+  /** Token decimals, always given: ParaSwap needs them for tokens outside its list (e.g. USDC and cbBTC on Base). */
+  tokenInDecimals: number;
+  tokenOutDecimals: number;
   /** More sources to route around, per aggregator, on top of the default RFQ/PMM exclusions. */
   excludedSources?: Partial<Record<AggregatorName, string[]>>;
   /** Ask only these aggregators (default: every enabled one). */

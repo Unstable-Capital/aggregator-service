@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodeFunctionData, encodeFunctionData, encodeFunctionResult, parseAbi, zeroAddress, type Address, type Hex } from "viem";
-import { kyberswap, oneInch, paraswap, settlerRegistry, zeroX } from "../src/adapters/index.ts";
+import { CHAIN_IDS, defaultAdapters, kyberswap, oneInch, paraswap, ROUTERS, rpcUrlsFromEnv, settlerRegistry, zeroX } from "../src/adapters/index.ts";
 import { createKyberSwap } from "../src/adapters/kyberswap.ts";
 import { checkQuote, minOutFor } from "../src/check.ts";
 import type { Adapter, QuoteRequest } from "../src/types.ts";
@@ -172,10 +172,10 @@ test("ParaSwap: parses prices + transaction, decodes swapExactAmountIn, and pass
   assert.ok(checkQuote(req, paraswap, paraswap.excludedSources, q));
 
   const [pricesCall, txCall] = f.calls;
-  // Decimals only when the request has them (ParaSwap needs them for tokens outside its list, e.g. on Base).
-  assert.equal(pricesCall!.url.searchParams.get("srcDecimals"), null);
-  await paraswap.quote({ ...req, tokenInDecimals: 6, tokenOutDecimals: 18 }, [], context(f.fetch));
-  assert.deepEqual(["srcDecimals", "destDecimals"].map((k) => f.calls[2]!.url.searchParams.get(k)), ["6", "18"]);
+  // Decimals always, from the request (ParaSwap needs them for tokens outside its list, e.g. on Base).
+  assert.deepEqual(["srcDecimals", "destDecimals"].map((k) => pricesCall!.url.searchParams.get(k)), ["6", "18"]);
+  await paraswap.quote({ ...req, tokenInDecimals: 8, tokenOutDecimals: 6 }, [], context(f.fetch));
+  assert.deepEqual(["srcDecimals", "destDecimals"].map((k) => f.calls[2]!.url.searchParams.get(k)), ["8", "6"]);
   for (const [k, v] of Object.entries({ excludeRFQ: "true", version: "6.2", includeContractMethods: "swapExactAmountIn", side: "SELL" })) {
     assert.equal(pricesCall!.url.searchParams.get(k), v, k);
   }
@@ -316,6 +316,45 @@ test("0x Settler registry: current and previous Settler; a paused or unreachable
   assert.deepEqual(await lookup((fn) => (fn === "ownerOf" ? SETTLER : "revert")), [SETTLER]);
   await assert.rejects(lookup(() => "revert"), /no genuine Settler known on chain 8453: The contract function "ownerOf" reverted/);
   await assert.rejects(lookup((fn) => (fn === "ownerOf" ? SETTLER : "down")), (err: Error) => /HTTP request failed/.test(err.message) && !err.message.includes("SECRET"));
+});
+
+test("0x Settler registry: several RPC URLs for a chain are tried in order", async () => {
+  const healthy = registryRpc((fn) => (fn === "ownerOf" ? SETTLER : "revert"));
+  const asked: string[] = [];
+  const fetchFn = (async (input: string | URL, init?: RequestInit) => {
+    asked.push(new URL(String(input)).host);
+    return String(input).includes("first") ? new Response("bad gateway", { status: 502 }) : healthy(input, init);
+  }) as typeof fetch;
+  assert.deepEqual(await settlerRegistry({ 1: ["https://first.example", "https://second.example"] }, fetchFn).settlers(1), [SETTLER]);
+  assert.equal(asked[0], "first.example");
+  assert.ok(asked.includes("second.example"));
+  assert.deepEqual(settlerRegistry({ 1: [], 8453: ["https://a.example"] }).chains, [8453]);
+});
+
+test("defaultAdapters: keyless ones always; 0x with its key on the chains with an RPC (plural comma-separated names or singular); 1inch with its key", () => {
+  const names = (env: NodeJS.ProcessEnv) => defaultAdapters(env).map((a) => a.name);
+  const zeroXChains = (env: NodeJS.ProcessEnv) => Object.keys(defaultAdapters({ ZERO_X_API_KEY: "k", ...env }).find((a) => a.name === "zerox")?.routers ?? {}).map(Number);
+  assert.deepEqual(names({}), ["kyberswap", "paraswap"]);
+  assert.deepEqual(names({ ZERO_X_API_KEY: "k" }), ["kyberswap", "paraswap"]); // no RPC to find Settler with
+  assert.deepEqual(names({ ONEINCH_API_KEY: "k" }), ["kyberswap", "paraswap", "oneinch"]);
+  assert.deepEqual(zeroXChains({ BASE_RPC_URLS: "https://a.example, https://b.example" }), [8453]);
+  assert.deepEqual(zeroXChains({ ETH_RPC_URL: "https://a.example" }), [1]);
+  assert.deepEqual(zeroXChains({ ETH_RPC_URLS: "https://a.example", BASE_RPC_URL: "https://b.example" }), [1, 8453]);
+  assert.deepEqual(zeroXChains({ ETH_RPC_URLS: "", BASE_RPC_URLS: " , " }), []);
+  // The plural form wins; blanks and spaces are dropped.
+  assert.deepEqual(rpcUrlsFromEnv({ ETH_RPC_URLS: " https://a.example ,https://b.example,", ETH_RPC_URL: "https://c.example" }, "ETH"), ["https://a.example", "https://b.example"]);
+  assert.deepEqual(rpcUrlsFromEnv({ ETH_RPC_URLS: "", ETH_RPC_URL: "https://c.example" }, "ETH"), ["https://c.example"]);
+});
+
+test("ROUTERS: every aggregator's pinned router on Ethereum and Base, as its adapter enforces it", () => {
+  const adapters = [kyberswap, paraswap, zeroX("k", { chains: [...CHAIN_IDS], settlers: async () => [] }), oneInch("k")];
+  assert.deepEqual(Object.keys(ROUTERS).map(Number), [...CHAIN_IDS]);
+  for (const chainId of CHAIN_IDS) {
+    assert.deepEqual(Object.keys(ROUTERS[chainId]!).toSorted(), adapters.map((a) => a.name).toSorted());
+    for (const a of adapters) assert.equal(ROUTERS[chainId]![a.name], a.routers[chainId], `${a.name} on ${chainId}`);
+  }
+  assert.deepEqual(ROUTERS[1], { kyberswap: KYBER_ROUTER, paraswap: AUGUSTUS, zerox: ALLOWANCE_HOLDER, oneinch: ONEINCH_ROUTER });
+  assert.ok(Object.isFrozen(ROUTERS) && Object.isFrozen(ROUTERS[8453]));
 });
 
 // ---- 1inch ----

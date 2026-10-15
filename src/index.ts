@@ -5,13 +5,15 @@
 import { createQuoter, type Quoter } from "./quote.ts";
 import type { QuoteRequest, QuoteResult } from "./types.ts";
 
-export { defaultAdapters, kyberswap, oneInch, paraswap, settlerRegistry, zeroX } from "./adapters/index.ts";
+export { CHAIN_IDS, defaultAdapters, kyberswap, oneInch, paraswap, ROUTERS, rpcUrlsFromEnv, settlerRegistry, zeroX } from "./adapters/index.ts";
 export { checkQuote, minOutFor, RouteRejected } from "./check.ts";
 export { quoteResultSchema, quoteViaService } from "./client.ts";
 export { toJson } from "./log.ts";
 export { installProxyFromEnv } from "./net/proxy.ts";
 export { createQuoter, type AdapterHealth, type Quoter, type QuoterOptions } from "./quote.ts";
 export { InvalidRequest, MAX_SLIPPAGE_BPS, parseQuoteRequest, quoteRequestSchema } from "./request.ts";
+export { createHttpServer } from "./server/http.ts";
+export { serve } from "./server/serve.ts";
 export { AGGREGATORS } from "./types.ts";
 export type * from "./types.ts";
 

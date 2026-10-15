@@ -14,7 +14,7 @@ const CHAINS: Record<number, string> = { 1: "ethereum", 8453: "base" };
  * MetaAggregationRouterV2, the call target; it pulls tokenIn itself (spender = target). Verified 2026-10-15 on
  * both chains: the API names it, and the deployed code dispatches swap and swapSimpleMode.
  */
-const ROUTER: Address = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
+export const ROUTER: Address = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
 const ROUTERS: Record<number, Address> = { 1: ROUTER, 8453: ROUTER };
 
 /**
@@ -31,7 +31,8 @@ const EXCLUDED = [
   "metric-propamm", "axima-v2", "fermi", "tessera", "elfomofi", "obric", "wildcat", "wildcard", "poe", "titan-prop", "kaliber-prop",
   "kaliber-rwa-prop", "kipseli-prop", "wasabi-prop", "1010-prop", "flux-prop", "manta-prop", "nemo-prop", "prism-prop", "spire-prop",
   "tidefi-prop", "uniswap-v4-aegisprop", "uniswap-v4-hyfiprop",
-  // Also in the strategy's own list (config/default.json `execution.excludedSources`).
+  // From the strategy's former list of off-chain-priced sources (its `execution.excludedSources`, dropped when this
+  // service took over every exclusion).
   "generic-arm",
 ];
 

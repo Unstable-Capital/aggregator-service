@@ -10,7 +10,7 @@ const API = "https://api.1inch.dev/swap/v6.0";
  * AggregationRouterV6: the call target and the spender. Verified 2026-10-15 on both chains: deployed, dispatching
  * swap (no key to see the API name it).
  */
-const ROUTER: Address = "0x111111125421cA6dc452d289314280a0f8842A65";
+export const ROUTER: Address = "0x111111125421cA6dc452d289314280a0f8842A65";
 const ROUTERS: Record<number, Address> = { 1: ROUTER, 8453: ROUTER };
 
 /**

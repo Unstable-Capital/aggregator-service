@@ -30,6 +30,18 @@ export const quoteResultSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+/** The service's `error` field, else the start of the body (e.g. a proxy's HTML error page), on one line. */
+function errorDetail(text: string): string {
+  try {
+    const error = (JSON.parse(text) as { error?: unknown } | null)?.error;
+    if (typeof error === "string") return error;
+  } catch {
+    // Not JSON: not the service's own answer.
+  }
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > 120 ? `${line.slice(0, 120)}…` : line;
+}
+
 /**
  * Ask a running service (POST {baseUrl}/v1/quote). Callers that must not depend on a second process fall back to
  * createQuoter().quote() in-process when this throws.
@@ -41,8 +53,15 @@ export async function quoteViaService(baseUrl: string, req: QuoteRequest, timeou
     body: toJson(req),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  const body: unknown = await res.json();
-  if (!res.ok) throw new Error(`aggregator-service: HTTP ${res.status} ${(body as { error?: string })?.error ?? ""}`.trim());
+  // The status first: whatever answered may not be the service (a proxy's HTML 502), and its body may not be JSON.
+  const text = await res.text();
+  if (!res.ok) throw new Error(`aggregator-service: HTTP ${res.status} ${errorDetail(text)}`.trim());
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new Error(`aggregator-service: HTTP ${res.status} with a body that is not JSON: ${errorDetail(text)}`);
+  }
   const parsed = quoteResultSchema.safeParse(body);
   if (!parsed.success) throw new Error(`aggregator-service: unexpected response: ${describeZodError(parsed.error)}`);
   return parsed.data;

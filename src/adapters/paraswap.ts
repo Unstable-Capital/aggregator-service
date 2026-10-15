@@ -9,7 +9,7 @@ const API = "https://api.paraswap.io";
  * Augustus v6.2: the call target, and its own token transfer proxy (spender = target). Verified 2026-10-15 on both
  * chains: the API names it, and the deployed code dispatches swapExactAmountIn.
  */
-const ROUTER: Address = "0x6A000F20005980200259B80c5102003040001068";
+export const ROUTER: Address = "0x6A000F20005980200259B80c5102003040001068";
 const ROUTERS: Record<number, Address> = { 1: ROUTER, 8453: ROUTER };
 /**
  * The generic method only: it encodes amount in, minimum out and beneficiary in one struct we can decode and
@@ -69,8 +69,8 @@ async function prices(p: PriceRequest, excluded: string[], { request }: AdapterC
   });
   if (excluded.length) params.set("excludeDEXS", excluded.join(","));
   // Required for tokens outside ParaSwap's list ("Token not found"), which includes USDC and cbBTC on Base.
-  if (p.tokenInDecimals !== undefined) params.set("srcDecimals", String(p.tokenInDecimals));
-  if (p.tokenOutDecimals !== undefined) params.set("destDecimals", String(p.tokenOutDecimals));
+  params.set("srcDecimals", String(p.tokenInDecimals));
+  params.set("destDecimals", String(p.tokenOutDecimals));
   return (await request(`${API}/prices?${params}`, pricesResponse)).priceRoute;
 }
 
