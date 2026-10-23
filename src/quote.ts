@@ -8,7 +8,7 @@ import { createRequest } from "./net/request.ts";
 import { raceToQuorum, within } from "./race.ts";
 import { median, ONE_ETH, rankRoutes } from "./rank.ts";
 import { parseQuoteRequest } from "./request.ts";
-import type { Adapter, AdapterContext, AggregatorName, PriceRequest, QuoteRequest, QuoteResult } from "./types.ts";
+import type { Adapter, AdapterContext, AggregatorName, PriceRequest, QuoteOptions, QuoteRequest, QuoteResult } from "./types.ts";
 
 /** Wrapped native token per chain: gas is valued with an indicative WETH → tokenOut price. */
 const WETH: Record<number, Address> = {
@@ -109,7 +109,8 @@ export function createQuoter(opts: QuoterOptions = {}) {
     });
   }
 
-  async function quote(input: QuoteRequest): Promise<QuoteResult> {
+  async function quote(input: QuoteRequest, { signal }: QuoteOptions = {}): Promise<QuoteResult> {
+    signal?.throwIfAborted();
     const req = parseQuoteRequest(input);
     const chosen = adapters.filter((a) => !req.aggregators || req.aggregators.includes(a.name));
     const usable = chosen.filter((a) => a.routers[req.chainId]);
@@ -135,7 +136,9 @@ export function createQuoter(opts: QuoterOptions = {}) {
       })),
       quorum,
       timeoutMs,
+      signal,
     );
+    signal?.throwIfAborted();
     for (const { name } of race.ok) record(name);
     for (const f of race.failed) record(f.name, f.reason);
     skipped.push(
@@ -147,7 +150,9 @@ export function createQuoter(opts: QuoterOptions = {}) {
     if (!race.ok.length) return result;
     const gasPriceWei = req.gasPriceWei ?? median(race.ok.flatMap((r) => (r.value.gasPriceWei !== undefined ? [r.value.gasPriceWei] : [])));
     // A slow price holds the answer back only briefly; the last good one stands in when it is slow or failed.
-    const price = await within(ethPrice, PRICE_GRACE_MS, { error: "ETH price still loading" });
+    // The shared cache may serve another caller: cancel this wait, not its bounded background refresh.
+    const price = await within(ethPrice, PRICE_GRACE_MS, { error: "ETH price still loading" }, signal);
+    signal?.throwIfAborted();
     const outPerEthValue = "value" in price ? price.value : recentPrice(`${req.chainId}:${req.tokenOut}`);
     if (outPerEthValue === undefined) result.warnings.push(`gas not valued, routes ranked by gross output: ${"error" in price ? price.error : ""}`);
     else if (gasPriceWei === undefined) result.warnings.push("gas not valued, routes ranked by gross output: no gas price");

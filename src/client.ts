@@ -46,15 +46,17 @@ function errorDetail(text: string): string {
  * Ask a running service (POST {baseUrl}/v1/quote). Callers that must not depend on a second process fall back to
  * createQuoter().quote() in-process when this throws.
  */
-export async function quoteViaService(baseUrl: string, req: QuoteRequest, timeoutMs = 15_000): Promise<QuoteResult> {
+export async function quoteViaService(baseUrl: string, req: QuoteRequest, timeoutMs = 15_000, signal?: AbortSignal): Promise<QuoteResult> {
+  signal?.throwIfAborted();
   const res = await fetch(new URL("/v1/quote", baseUrl), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: toJson(req),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
   });
   // The status first: whatever answered may not be the service (a proxy's HTML 502), and its body may not be JSON.
   const text = await res.text();
+  signal?.throwIfAborted();
   if (!res.ok) throw new Error(`aggregator-service: HTTP ${res.status} ${errorDetail(text)}`.trim());
   let body: unknown;
   try {
