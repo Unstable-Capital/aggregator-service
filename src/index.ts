@@ -3,7 +3,7 @@
  * recipient. Keyless and never signs. The HTTP service (src/server/) wraps the same quoter.
  */
 import { createQuoter, type Quoter } from "./quote.ts";
-import type { QuoteRequest, QuoteResult } from "./types.ts";
+import type { QuoteOptions, QuoteRequest, QuoteResult } from "./types.ts";
 
 export { CHAIN_IDS, defaultAdapters, kyberswap, oneInch, paraswap, ROUTERS, rpcUrlsFromEnv, settlerRegistry, zeroX } from "./adapters/index.ts";
 export { checkQuote, minOutFor, RouteRejected } from "./check.ts";
@@ -20,7 +20,7 @@ export type * from "./types.ts";
 let shared: Quoter | undefined;
 
 /** Quote with a process-wide default quoter (adapters from the environment, default quorum and timeouts). */
-export function quote(req: QuoteRequest): Promise<QuoteResult> {
+export function quote(req: QuoteRequest, options?: QuoteOptions): Promise<QuoteResult> {
   shared ??= createQuoter();
-  return shared.quote(req);
+  return shared.quote(req, options);
 }

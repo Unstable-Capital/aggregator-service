@@ -27,6 +27,11 @@ export interface QuoteRequest {
   gasPriceWei?: bigint;
 }
 
+/** Cancellation belongs to one caller, never to the serialized quote request or shared price cache. */
+export interface QuoteOptions {
+  signal?: AbortSignal;
+}
+
 /** A built swap as an adapter returns it, before the common checks. */
 export interface AdapterQuote {
   /** Call target. */
