@@ -115,8 +115,12 @@ installProxyFromEnv();                       // once, if outbound traffic needs 
 const quoter = createQuoter();               // adapters from the environment; keep one per process
 const { routes, skipped } = await quoter.quote({ chainId: 8453, tokenIn, tokenOut, amountIn, sender, recipient, slippageBps: 50, tokenInDecimals: 6, tokenOutDecimals: 8 });
 
-// Through the service, falling back in-process:
-const result = await quoteViaService("http://127.0.0.1:8787", req).catch(() => quoter.quote(req));
+// Through the service, sharing one deadline with the in-process fallback:
+const signal = AbortSignal.timeout(10_000);
+const result = await quoteViaService("http://127.0.0.1:8787", req, 10_000, signal).catch(() => {
+  signal.throwIfAborted();
+  return quoter.quote(req, { signal });
+});
 ```
 
 With the proxy installed, `NO_PROXY` must include `127.0.0.1`. Otherwise the call to the service goes to the proxy,
@@ -128,6 +132,13 @@ fails, and the fallback is taken every time without notice.
 - **Errors from `quoteViaService`:** the status comes first. A non-2xx answer throws `HTTP <status>` with the
   service's `error`, or the start of the body when something else answered (a proxy's HTML error page).
 - **Default instance:** `quote(req)` uses one shared default quoter.
+- **Cancellation:** `quote(req, { signal })`, `quoter.quote(req, { signal })` and the fourth argument to
+  `quoteViaService(url, req, timeoutMs, signal)` cancel that caller's work and response wait. Cancellation is not
+  recorded as an aggregator failure. A shared indicative-price refresh keeps its existing bounded lifetime for
+  other callers; a disconnected HTTP client does not cancel work already running in the remote service.
+- **Source evidence:** a route must report a nonempty list of named sources. Missing, blank or sparse evidence is
+  rejected; source/exclusion names are trimmed consistently before checking. Opaque route and HMAC payloads remain
+  unchanged.
 - **Source form:** the package exports TypeScript sources (`src/index.ts`), as the strategy runs on tsx and bundles
   with esbuild.
 
