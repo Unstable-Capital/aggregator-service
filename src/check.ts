@@ -23,8 +23,8 @@ export const OFFCHAIN_PRICED =
 
 /** The sources in `sources` that are priced off-chain or in `excluded` (case-insensitive). */
 export function excludedIn(sources: string[], excluded: string[]): string[] {
-  const deny = new Set(excluded.map((s) => s.toLowerCase()));
-  return [...new Set(sources.filter((s) => OFFCHAIN_PRICED.test(s) || deny.has(s.toLowerCase())))];
+  const deny = new Set(excluded.map((s) => s.trim().toLowerCase()));
+  return [...new Set(sources.filter((s) => OFFCHAIN_PRICED.test(s.trim()) || deny.has(s.trim().toLowerCase())))];
 }
 
 export type CheckedRoute = Omit<Route, "gasCostOut" | "netAmountOut">;

@@ -69,5 +69,9 @@ test("source exclusions require nonempty named source evidence for every reporte
   }
   rejects({ sources: undefined as unknown as string[] }, /route source metadata is missing or empty/);
   assert.throws(() => checkQuote(req, adapter, ["generic-arm"], goodQuote(req, { sources: [" generic-arm "] })), /excluded source\(s\) generic-arm/);
+  for (const sources of [[" custom-amm "], ["custom-amm"]]) {
+    assert.throws(() => checkQuote(req, adapter, [" custom-amm "], goodQuote(req, { sources })), /excluded source\(s\) custom-amm/);
+  }
+  assert.deepEqual(excludedIn([" Native "], []), [" Native "]);
   assert.deepEqual(checkQuote(req, adapter, [], goodQuote(req, { sources: [" uniswapv3 ", "uniswapv3"] })).sources, ["uniswapv3"]);
 });
