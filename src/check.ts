@@ -56,10 +56,13 @@ export function checkQuote(req: QuoteRequest, adapter: Adapter, excluded: string
   if (!d.tokenIn || !isAddressEqual(d.tokenIn, req.tokenIn)) rejectRoute(`calldata sells ${d.tokenIn}, not ${req.tokenIn}`);
   if (!d.tokenOut || !isAddressEqual(d.tokenOut, req.tokenOut)) rejectRoute(`calldata buys ${d.tokenOut}, not ${req.tokenOut}`);
   if (!d.recipient || !isAddressEqual(d.recipient, req.recipient)) rejectRoute(`calldata pays ${d.recipient}, not ${req.recipient}`);
-  if (!Array.isArray(q.sources) || q.sources.length === 0 || q.sources.some((s) => typeof s !== "string" || !s.trim())) {
+  if (!Array.isArray(q.sources) || q.sources.length === 0) {
     rejectRoute("route source metadata is missing or empty");
   }
-  const sources = q.sources.map((s) => s.trim());
+  const sources = Array.from(q.sources, (s) => {
+    if (typeof s !== "string" || !s.trim()) rejectRoute("route source metadata is missing or empty");
+    return s.trim();
+  });
   const bad = excludedIn(sources, excluded);
   if (bad.length) rejectRoute(`route uses excluded source(s) ${bad.join(", ")}`);
 

@@ -64,7 +64,7 @@ test("routes through excluded or off-chain-priced sources are rejected even if t
 });
 
 test("source exclusions require nonempty named source evidence for every reported source", () => {
-  for (const sources of [[], [""], ["   "], ["uniswapv3", " "]]) {
+  for (const sources of [[], [""], ["   "], ["uniswapv3", " "], new Array<string>(1)]) {
     rejects({ sources }, /route source metadata is missing or empty/);
   }
   rejects({ sources: undefined as unknown as string[] }, /route source metadata is missing or empty/);
