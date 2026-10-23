@@ -415,3 +415,21 @@ test("1inch: the unoswap family and unknown methods are refused, and so is a tam
   assert.ok(await quoteAndCheck(adapter, oneInchFetch(oneInchSwap(genericSwap())).fetch));
   for (const [field, body, why] of cases) await assert.rejects(quoteAndCheck(adapter, oneInchFetch(body).fetch), why, field);
 });
+
+test("every adapter refuses otherwise valid swaps whose route-source evidence is missing or empty", async () => {
+  const routes = fixture("kyberswap-routes") as { data: { routeSummary: { route: unknown[] } } };
+  routes.data.routeSummary.route = [];
+  const inch = oneInchSwap(genericSwap());
+  const missingInch = { ...inch, protocols: undefined };
+  const cases: [string, Adapter, typeof fetch][] = [
+    ["KyberSwap empty route", createKyberSwap(), kyberFakes({ routes }).fetch],
+    ["ParaSwap empty route", paraswap, paraswapFakes(undefined, { bestRoute: [] }).fetch],
+    ["0x missing route", zeroX("k", registry), zeroXFetch({ ...zeroXQuote(), route: undefined }).fetch],
+    ["0x empty fills", zeroX("k", registry), zeroXFetch({ ...zeroXQuote(), route: { fills: [] } }).fetch],
+    ["1inch missing protocols", oneInch("k"), oneInchFetch(missingInch).fetch],
+    ["1inch empty protocols", oneInch("k"), oneInchFetch({ ...inch, protocols: [] }).fetch],
+  ];
+  for (const [name, adapter, fetchImpl] of cases) {
+    await assert.rejects(quoteAndCheck(adapter, fetchImpl), /route source metadata is missing or empty/, name);
+  }
+});

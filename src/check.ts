@@ -36,7 +36,8 @@ export type CheckedRoute = Omit<Route, "gasCostOut" | "netAmountOut">;
  * - no native value, and the built amountIn is exactly the requested one;
  * - minAmountOut is positive, at most amountOut, and no looser than the requested slippage allows;
  * - tokens and recipient decoded from the calldata match the request (every adapter must decode all three);
- * - no excluded (RFQ/PMM/off-chain-priced) source, whether or not the API honoured the exclusion.
+ * - nonempty source evidence, with no excluded (RFQ/PMM/off-chain-priced) source, whether or not the API honoured
+ *   the exclusion. Missing metadata cannot prove an exclusion was respected.
  */
 export function checkQuote(req: QuoteRequest, adapter: Adapter, excluded: string[], q: AdapterQuote): CheckedRoute {
   const pinned = adapter.routers[req.chainId] ?? rejectRoute(`chain ${req.chainId} not supported`);
@@ -55,7 +56,11 @@ export function checkQuote(req: QuoteRequest, adapter: Adapter, excluded: string
   if (!d.tokenIn || !isAddressEqual(d.tokenIn, req.tokenIn)) rejectRoute(`calldata sells ${d.tokenIn}, not ${req.tokenIn}`);
   if (!d.tokenOut || !isAddressEqual(d.tokenOut, req.tokenOut)) rejectRoute(`calldata buys ${d.tokenOut}, not ${req.tokenOut}`);
   if (!d.recipient || !isAddressEqual(d.recipient, req.recipient)) rejectRoute(`calldata pays ${d.recipient}, not ${req.recipient}`);
-  const bad = excludedIn(q.sources, excluded);
+  if (!Array.isArray(q.sources) || q.sources.length === 0 || q.sources.some((s) => typeof s !== "string" || !s.trim())) {
+    rejectRoute("route source metadata is missing or empty");
+  }
+  const sources = q.sources.map((s) => s.trim());
+  const bad = excludedIn(sources, excluded);
   if (bad.length) rejectRoute(`route uses excluded source(s) ${bad.join(", ")}`);
 
   return {
@@ -72,6 +77,6 @@ export function checkQuote(req: QuoteRequest, adapter: Adapter, excluded: string
     gasEstimate: q.gasEstimate,
     ...(q.amountInUsd !== undefined && { amountInUsd: q.amountInUsd }),
     ...(q.amountOutUsd !== undefined && { amountOutUsd: q.amountOutUsd }),
-    sources: [...new Set(q.sources)],
+    sources: [...new Set(sources)],
   };
 }

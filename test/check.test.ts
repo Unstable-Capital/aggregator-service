@@ -62,3 +62,12 @@ test("routes through excluded or off-chain-priced sources are rejected even if t
   const onchain = ["uniswapv3", "maker-psm", "dodo-gsp", "kokonut-cpmm", "native-v3", "wrapped-native", "symmetric", "OSwap", "aerodromeslipstream"];
   assert.deepEqual(excludedIn([...offchain, ...propAmms, ...onchain], []), [...offchain, ...propAmms]);
 });
+
+test("source exclusions require nonempty named source evidence for every reported source", () => {
+  for (const sources of [[], [""], ["   "], ["uniswapv3", " "]]) {
+    rejects({ sources }, /route source metadata is missing or empty/);
+  }
+  rejects({ sources: undefined as unknown as string[] }, /route source metadata is missing or empty/);
+  assert.throws(() => checkQuote(req, adapter, ["generic-arm"], goodQuote(req, { sources: [" generic-arm "] })), /excluded source\(s\) generic-arm/);
+  assert.deepEqual(checkQuote(req, adapter, [], goodQuote(req, { sources: [" uniswapv3 ", "uniswapv3"] })).sources, ["uniswapv3"]);
+});
