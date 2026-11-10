@@ -75,3 +75,12 @@ test("source exclusions require nonempty named source evidence for every reporte
   assert.deepEqual(excludedIn([" Native "], []), [" Native "]);
   assert.deepEqual(checkQuote(req, adapter, [], goodQuote(req, { sources: [" uniswapv3 ", "uniswapv3"] })).sources, ["uniswapv3"]);
 });
+
+test("the verified exact elfomo alias is denied with no caller exclusions, without matching unrelated names", () => {
+  for (const name of ["elfomo", "ELFOMO", " ElfOmO ", "elfomofi"]) {
+    rejects({ sources: ["uniswapv3", name] }, /excluded source/);
+    assert.deepEqual(excludedIn([name], []), [name]);
+  }
+  for (const name of ["elfomorph", "not-elfomo", "elfomo-new-unverified", "uniswapv3", "native-v3", "kokonut-cpmm"])
+    assert.deepEqual(checkQuote(req, adapter, [], goodQuote(req, { sources: [name] })).sources, [name]);
+});

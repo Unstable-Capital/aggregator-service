@@ -24,7 +24,7 @@ const METHOD = "swapExactAmountIn";
  */
 const EXCLUDED = [
   "ParaSwapPool", "ParaSwapLimitOrders", "AugustusRFQ", "GenericRFQ", "Hashflow", "Bebop", "Native", "SwaapV2", "Dexalot", "Clipper",
-  "tessera", "kipseli", "metric-v1",
+  "tessera", "kipseli", "metric-v1", "elfomo",
 ];
 
 const augustusAbi = parseAbi([

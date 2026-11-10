@@ -190,6 +190,16 @@ test("ParaSwap: an HTTP error carries the API's message", async () => {
   await assert.rejects(paraswap.quote(request(), [], context(f.fetch)), /HTTP 400: No routes found with enough liquidity/);
 });
 
+test("ParaSwap requests elfomo exclusion and refuses ignored exclusions in primary or fallback route metadata", async () => {
+  for (const exchange of [{ exchange: "elfomo" }, { exchange: " ELFOMO " }, { exchange: "uniswapv3", fallback: { exchange: "elfomo" } }]) {
+    const f = paraswapFakes(undefined, { bestRoute: [{ swaps: [{ swapExchanges: [exchange] }] }] });
+    await assert.rejects(quoteAndCheck(paraswap, f.fetch), /excluded source\(s\).*elfomo/i);
+    assert.ok(f.calls[0]!.url.searchParams.get("excludeDEXS")!.split(",").includes("elfomo"));
+  }
+  const f = paraswapFakes();
+  assert.ok(await quoteAndCheck(paraswap, f.fetch));
+});
+
 const augustusAbi = parseAbi([
   "struct GenericData { address srcToken; address destToken; uint256 fromAmount; uint256 toAmount; uint256 quotedAmount; bytes32 metadata; address beneficiary; }",
   "function swapExactAmountIn(address executor, GenericData swapData, uint256 partnerAndFee, bytes permit, bytes executorData) payable returns (uint256 receivedAmount, uint256 paraswapShare, uint256 partnerShare)",

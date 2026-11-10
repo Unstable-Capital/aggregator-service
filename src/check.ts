@@ -17,9 +17,11 @@ export const minOutFor = (amountOut: bigint, slippageBps: number) => (amountOut 
  * on-chain, and some revert on a fork, e.g. kipseli on Base, which the strategy's rehearsals would hit). Routes
  * through them are refused even when the aggregator ignored the exclusion. Checked against KyberSwap's full source
  * lists for Ethereum and Base (2026-10-15): no false positives (kokonut-cpmm, native-v3, wrapped-native pass).
+ * ParaSwap's exact `elfomo` alias was matched on 2026-11-10 to ElfomoFi's documented contract at
+ * https://docs.elfomo.fi/integration/; the existing `elfomofi` exclusion applies to that alias too.
  */
 export const OFFCHAIN_PRICED =
-  /rfq|limit.?order|(^|[^a-z])pmm|hashflow|bebop|dexalot|clipper|swaap|^native(-?v[12])?$|prop|tessera|kipseli|(^|[^a-z])metric|axima|fermi|elfomofi|obric|wildca(rd|t)|^poe$/i;
+  /rfq|limit.?order|(^|[^a-z])pmm|hashflow|bebop|dexalot|clipper|swaap|^native(-?v[12])?$|prop|tessera|kipseli|(^|[^a-z])metric|axima|fermi|^elfomo$|elfomofi|obric|wildca(rd|t)|^poe$/i;
 
 /** The sources in `sources` that are priced off-chain or in `excluded` (case-insensitive). */
 export function excludedIn(sources: string[], excluded: string[]): string[] {
