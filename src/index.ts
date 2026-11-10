@@ -6,7 +6,7 @@ import { createQuoter, type Quoter } from "./quote.ts";
 import type { QuoteOptions, QuoteRequest, QuoteResult } from "./types.ts";
 
 export { CHAIN_IDS, defaultAdapters, kyberswap, oneInch, paraswap, ROUTERS, rpcUrlsFromEnv, settlerRegistry, zeroX } from "./adapters/index.ts";
-export { checkQuote, minOutFor, RouteRejected } from "./check.ts";
+export { checkQuote, excludedIn, minOutFor, RouteRejected } from "./check.ts";
 export { quoteResultSchema, quoteViaService } from "./client.ts";
 export { toJson } from "./log.ts";
 export { installProxyFromEnv } from "./net/proxy.ts";

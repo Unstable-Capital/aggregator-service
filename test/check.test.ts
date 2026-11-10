@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkQuote, excludedIn, minOutFor, RouteRejected } from "../src/check.ts";
+import { excludedIn as publicExcludedIn } from "../src/index.ts";
 import type { AdapterQuote } from "../src/types.ts";
 import { fakeAdapter, goodQuote, OTHER, request, ROUTER, USDC, WETH } from "./helpers/fake.ts";
 
@@ -77,6 +78,7 @@ test("source exclusions require nonempty named source evidence for every reporte
 });
 
 test("the verified exact elfomo alias is denied with no caller exclusions, without matching unrelated names", () => {
+  assert.equal(publicExcludedIn, excludedIn, "service clients use the identical pure source-policy function");
   for (const name of ["elfomo", "ELFOMO", " ElfOmO ", "elfomofi"]) {
     rejects({ sources: ["uniswapv3", name] }, /excluded source/);
     assert.deepEqual(excludedIn([name], []), [name]);
